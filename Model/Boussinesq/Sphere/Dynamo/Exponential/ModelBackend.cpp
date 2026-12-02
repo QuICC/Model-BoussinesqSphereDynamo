@@ -38,6 +38,7 @@
 #include "QuICC/Resolutions/Tools/IndexCounter.hpp"
 #include "QuICC/SparseSM/Worland/Id.hpp"
 #include "DenseSM/Worland/Id.hpp"
+#include "DenseSM/Worland/IdPolNsNl.hpp"
 #include "DenseSM/Worland/SLapl.hpp"
 
 namespace QuICC {
@@ -79,6 +80,8 @@ struct BlockOptionsImpl : public details::BlockOptions
    bool truncateQI;
    /// Boundary condition
    std::size_t bcId;
+   /// Original boundary condition
+   std::size_t obcId;
    /// Split operator for influence matrix?
    bool isSplitOperator;
    /// Use split equation for influence matrix?
@@ -223,7 +226,7 @@ details::BlockDefinition ModelBackend::timeBlockBuilder(
 
          if (l > 0)
          {
-            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, DenseSM::Worland::Id::OrthoId::TorValueSphEnergyWorland);
+            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, o.bcId, FieldComponents::Spectral::TOR, DenseSM::Worland::ModeId::GalerkinWorland);
             bMat = spasm.spmat();
          }
          else
@@ -263,7 +266,7 @@ details::BlockDefinition ModelBackend::timeBlockBuilder(
             }
             else
             {
-               DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, DenseSM::Worland::Id::OrthoId::PolNoSlipSphEnergyWorland);
+               DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, o.bcId, FieldComponents::Spectral::POL, DenseSM::Worland::ModeId::GalerkinWorland);
                bMat = spasm.spmat();
             }
          }
@@ -298,7 +301,7 @@ details::BlockDefinition ModelBackend::timeBlockBuilder(
 
          if (l > 0)
          {
-            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, DenseSM::Worland::Id::OrthoId::TorValueSphEnergyWorland);
+            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, o.bcId, FieldComponents::Spectral::TOR, DenseSM::Worland::ModeId::GalerkinWorland);
             bMat = spasm.spmat();
          }
          else
@@ -332,7 +335,7 @@ details::BlockDefinition ModelBackend::timeBlockBuilder(
 
          if (l > 0)
          {
-            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, DenseSM::Worland::Id::OrthoId::PolInsulatingSphEnergyWorland);
+            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, o.bcId, FieldComponents::Spectral::POL, DenseSM::Worland::ModeId::GalerkinWorland);
             bMat = spasm.spmat();
          }
          else
@@ -361,7 +364,7 @@ details::BlockDefinition ModelBackend::timeBlockBuilder(
          auto& o =
             *std::dynamic_pointer_cast<implDetails::BlockOptionsImpl>(opts);
 
-         DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, DenseSM::Worland::Id::OrthoId::ScaValueSphEnergyWorland);
+         DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, o.bcId, FieldComponents::Spectral::SCALAR, DenseSM::Worland::ModeId::GalerkinWorland);
          SparseMatrix bMat = spasm.spmat();
 
          return bMat;
@@ -380,7 +383,7 @@ details::BlockDefinition ModelBackend::timeBlockBuilder(
 
 details::BlockDefinition ModelBackend::qiBlockBuilder(
    const SpectralFieldId& rowId, const SpectralFieldId& colId,
-   const Resolution& res, const std::vector<MHDFloat>& eigs, const BcMap& bcs,
+   const Resolution& res, const std::vector<MHDFloat>& eigs, const BcMap& bcs, const BcMap& oldbcs,
    const NonDimensional::NdMap& nds, const bool isSplitOperator) const
 {
    assert(rowId == colId);
@@ -402,6 +405,7 @@ details::BlockDefinition ModelBackend::qiBlockBuilder(
       opts->b = Polynomial::Worland::worland_default_t::DBETA;
       opts->l = eigs.at(0);
       opts->bcId = bcs.find(colId.first)->second;
+      opts->obcId = oldbcs.find(colId.first)->second;
       opts->truncateQI = this->mcTruncateQI;
       opts->isSplitOperator = isSplitOperator;
       opts->useSplitEquation = this->useSplitEquation();
@@ -425,7 +429,7 @@ details::BlockDefinition ModelBackend::qiBlockBuilder(
 
          if (l > 0)
          {
-            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, DenseSM::Worland::Id::OrthoId::TorValueSphEnergyWorland);
+            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, o.obcId, FieldComponents::Spectral::TOR, DenseSM::Worland::ModeId::GalerkinWorland);
             bMat = spasm.spmat();
          }
          else
@@ -465,7 +469,7 @@ details::BlockDefinition ModelBackend::qiBlockBuilder(
             }
             else
             {
-               DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, DenseSM::Worland::Id::OrthoId::PolNoSlipSphEnergyNoLaplWorland);
+               DenseSM::Worland::IdPolNsNl spasm(nNr, nNc, o.a, o.b, l, o.obcId, FieldComponents::Spectral::POL, DenseSM::Worland::ModeId::GalerkinWorland);
                bMat = spasm.spmat();
             }
          }
@@ -500,7 +504,7 @@ details::BlockDefinition ModelBackend::qiBlockBuilder(
 
          if (l > 0)
          {
-            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, DenseSM::Worland::Id::OrthoId::TorValueSphEnergyWorland);
+            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, o.obcId, FieldComponents::Spectral::TOR, DenseSM::Worland::ModeId::GalerkinWorland);
             bMat = spasm.spmat();
          }
          else
@@ -534,7 +538,7 @@ details::BlockDefinition ModelBackend::qiBlockBuilder(
 
          if (l > 0)
          {
-            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, DenseSM::Worland::Id::OrthoId::PolInsulatingSphEnergyWorland);
+            DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, o.obcId, FieldComponents::Spectral::POL, DenseSM::Worland::ModeId::GalerkinWorland);
             bMat = spasm.spmat();
          }
          else
@@ -563,7 +567,7 @@ details::BlockDefinition ModelBackend::qiBlockBuilder(
          auto& o =
             *std::dynamic_pointer_cast<implDetails::BlockOptionsImpl>(opts);
 
-         DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, DenseSM::Worland::Id::OrthoId::ScaValueSphEnergyWorland);
+         DenseSM::Worland::Id spasm(nNr, nNc, o.a, o.b, l, o.obcId, FieldComponents::Spectral::SCALAR, DenseSM::Worland::ModeId::GalerkinWorland);
          SparseMatrix bMat = spasm.spmat();
 
          return bMat;
@@ -629,7 +633,7 @@ details::BlockDefinition ModelBackend::explicitLinearBlockBuilder(
             const auto Pm =
                nds.find(NonDimensional::MagneticPrandtl::id())->second->value();
 
-            DenseSM::Worland::SLapl diff(nNr, nNc, o.a, o.b, l, DenseSM::Worland::SLapl::OrthoId::TorValueSphEnergyWorland);
+            DenseSM::Worland::SLapl diff(nNr, nNc, o.a, o.b, l, o.bcId, FieldComponents::Spectral::TOR, DenseSM::Worland::ModeId::GalerkinWorland);
             bMat = Pm * diff.spmat();
          }
 
@@ -659,7 +663,7 @@ details::BlockDefinition ModelBackend::explicitLinearBlockBuilder(
             const auto Pm =
                nds.find(NonDimensional::MagneticPrandtl::id())->second->value();
 
-            DenseSM::Worland::SLapl diff(nNr, nNc, o.a, o.b, l, DenseSM::Worland::SLapl::OrthoId::PolNoSlipSphEnergyWorland);
+            DenseSM::Worland::SLapl diff(nNr, nNc, o.a, o.b, l, o.bcId, FieldComponents::Spectral::POL, DenseSM::Worland::ModeId::GalerkinWorland);
             bMat = Pm * diff.spmat();
          }
 
@@ -687,7 +691,7 @@ details::BlockDefinition ModelBackend::explicitLinearBlockBuilder(
             auto& o =
                *std::dynamic_pointer_cast<implDetails::BlockOptionsImpl>(opts);
 
-            DenseSM::Worland::SLapl diff(nNr, nNc, o.a, o.b, l, DenseSM::Worland::SLapl::OrthoId::TorValueSphEnergyWorland);
+            DenseSM::Worland::SLapl diff(nNr, nNc, o.a, o.b, l, o.bcId, FieldComponents::Spectral::TOR, DenseSM::Worland::ModeId::GalerkinWorland);
             bMat = diff.spmat();
          }
 
@@ -715,7 +719,7 @@ details::BlockDefinition ModelBackend::explicitLinearBlockBuilder(
             auto& o =
                *std::dynamic_pointer_cast<implDetails::BlockOptionsImpl>(opts);
 
-            DenseSM::Worland::SLapl diff(nNr, nNc, o.a, o.b, l, DenseSM::Worland::SLapl::OrthoId::PolInsulatingSphEnergyWorland);
+            DenseSM::Worland::SLapl diff(nNr, nNc, o.a, o.b, l, o.bcId, FieldComponents::Spectral::POL, DenseSM::Worland::ModeId::GalerkinWorland);
             bMat = diff.spmat();
          }
 
@@ -744,7 +748,7 @@ details::BlockDefinition ModelBackend::explicitLinearBlockBuilder(
          const auto Pm =
             nds.find(NonDimensional::MagneticPrandtl::id())->second->value();
 
-         DenseSM::Worland::SLapl diff(nNr, nNc, o.a, o.b, l, DenseSM::Worland::SLapl::OrthoId::ScaValueSphEnergyWorland);
+         DenseSM::Worland::SLapl diff(nNr, nNc, o.a, o.b, l, o.bcId, FieldComponents::Spectral::SCALAR, DenseSM::Worland::ModeId::GalerkinWorland);
          SparseMatrix bMat = (Pm / Pr) * diff.spmat();
 
          return bMat;
@@ -1000,7 +1004,7 @@ void ModelBackend::modelMatrix(DecoupledZSparse& rModelMatrix,
          auto rowId = *pRowId;
          auto colId = rowId;
          const auto& fields = this->implicitFields(rowId);
-         auto descr = qiBlockBuilder(rowId, colId, res, eigs, qiBcs, nds, isSplit);
+         auto descr = qiBlockBuilder(rowId, colId, res, eigs, qiBcs, bcs, nds, isSplit);
          auto nNs = getNns(rowId, colId, l, l);
          buildBlock(rModelMatrix, descr, fields, matIdx, bcType,
             l, l, nNs, qiBcs, nds, false, -1);

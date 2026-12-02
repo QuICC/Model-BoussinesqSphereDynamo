@@ -184,12 +184,13 @@ protected:
     * @param res     Resolution object
     * @param eigs    Slow indexes
     * @param bcs     Boundary conditions for each field
+    * @param obcs    Original boundary conditions for each field
     * @param nds     Nondimension parameters
     */
    details::BlockDefinition qiBlockBuilder(
       const SpectralFieldId& rowId, const SpectralFieldId& colId,
       const Resolution& res, const std::vector<MHDFloat>& eigs,
-      const BcMap& bcs, const NonDimensional::NdMap& nds, const bool isSplitOperator) const;
+      const BcMap& bcs, const BcMap& obcs, const NonDimensional::NdMap& nds, const bool isSplitOperator) const;
 
    /**
     * @brief Build boundary matrix block description
