@@ -6,18 +6,9 @@
 #ifndef QUICC_PHYSICAL_INDUCTIONKERNEL_HPP
 #define QUICC_PHYSICAL_INDUCTIONKERNEL_HPP
 
-// First include
-//
-
-// Configuration includes
-//
-#include <memory>
-
 // System includes
 //
-
-// External includes
-//
+#include <memory>
 
 // Project includes
 //
@@ -38,12 +29,12 @@ public:
    /**
     * @brief Simple constructor
     */
-   explicit InductionKernel();
+   explicit InductionKernel() = default;
 
    /**
     * @brief Simple empty destructor
     */
-   virtual ~InductionKernel();
+   virtual ~InductionKernel() = default;
 
    /**
     * @brief Set the smart pointer to the velocity field
